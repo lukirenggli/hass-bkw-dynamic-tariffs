@@ -11,6 +11,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
 
 class BkwSensor(BkwEntity, SensorEntity):
     """Read one coordinator snapshot; no independent clock or HTTP requests."""
+    _unrecorded_attributes = frozenset({"prices", "forecast", "slots"})
     _attr_suggested_display_precision = 4
 
     def __init__(self, coordinator, description) -> None:

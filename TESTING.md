@@ -84,3 +84,26 @@ adapters required by HA's DNS/zeroconf resolver and addresses the reported
 replaced by a fake dictionary and no integration dependencies were changed.
 A preflight message distinguishes successful HTTP setup from later test stages.
 This corrected real-HA path still needs a successful GitHub Actions run.
+
+## Update 1.1.2
+
+91 Offline-Tests prüfen unter anderem den neuen Endpoint, getrennte Tagesabfragen,
+negative Preise, fehlende morgige Tarife, leere Tage, HTTP-/JSON-Fehler,
+Redirect-Ziele/-Loops/-Limit, Sommer-/Winterzeit und die weiterhin live
+verfügbaren unrecorded attributes. Die zwei YAML-Tests sind Strukturprüfungen,
+keine vollständigen Dashboard-/Blueprint-Laufzeittests.
+
+- [ ] Manuelle Testinstallation nach Backup auf 1.1.2 aktualisieren und HA neu starten.
+- [ ] Heute nach 17 Uhr weiterhin explizit anfordern; nicht auf den API-Standardtag verlassen.
+- [ ] Noch unveröffentlichter morgiger Tag: heutige Preise nutzbar, morgen unavailable.
+- [ ] Live-Attribute vorhanden; kein neuer Recorder-Warnhinweis wegen dieser Listen.
+- [ ] Bestehender Recorder-Verlauf des aktuellen skalaren Preises bleibt nutzbar.
+- [ ] ApexCharts-Dashboard separat importieren; aktuelle/future Entity-IDs abgleichen.
+- [ ] Blueprint separat importieren und Benachrichtigung vor Gerätesteuerung testen.
+- [ ] Neuer GitHub-Lauf: alle vier Jobs grün, bevor v1.1.2 veröffentlicht wird.
+- [ ] Marketplace-Testinstallation bietet nach Erkennung v1.1.2 an.
+
+Live-Anfragen wurden über die öffentliche BKW-API geprüft: einzelne Tagesabfrage
+mit vorhandenem Plan lieferte Werte; ein noch unveröffentlichter Tag und eine
+kombinierte Zwei-Tage-Anfrage lieferten leere Preise. Der HTTP-Client dieses
+Pakets konnte im Offline-Sandboxsystem nicht live ausgeführt werden.

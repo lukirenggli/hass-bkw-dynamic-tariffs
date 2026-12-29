@@ -2,7 +2,7 @@
 from datetime import timedelta
 DOMAIN = "bkw_dynamic_tariffs"
 NAME = "BKW Dynamic Tariffs"
-API_URL = "https://api.bkw.ch/api/dyntariffs/v1/Tariffs/energyreturn"
+API_URL = "https://api.bkw.ch/api/dyntariffs/v1/tariffs"
 CONF_HIGH = "high_threshold"
 CONF_LOW = "low_threshold"
 DEFAULT_HIGH = 0.15

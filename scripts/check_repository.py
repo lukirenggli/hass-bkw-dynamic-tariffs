@@ -12,7 +12,7 @@ for path in ROOT.rglob('*.json'):
     json.loads(path.read_text(encoding='utf-8'))
 manifest=json.loads((C/'manifest.json').read_text())
 hacs=json.loads((ROOT/'hacs.json').read_text())
-assert manifest['version']=='1.1.1'
+assert manifest['version']=='1.1.2'
 assert manifest['domain']==C.name
 assert manifest['codeowners']==['@lukirenggli']
 assert manifest['categories']==['energy.energy_prices']
@@ -53,5 +53,11 @@ for required in ('README.md','LICENSE','PUBLISHING.md','TESTING.md','NOTICE.md',
 assert (ROOT/'assets/banner.png').exists()
 readme=(ROOT/'README.md').read_text()
 assert readme.count('<!-- ha-marketplace:exclude-start -->')==readme.count('<!-- ha-marketplace:exclude-end -->')
+assert (ROOT/'RELEASE_NOTES.md').read_text().startswith('# BKW Dynamic Tariffs 1.1.2')
+assert (ROOT/'examples/dashboard-apexcharts.yaml').exists()
+assert (ROOT/'blueprints/automation/negative-feed-in-alert.yaml').exists()
+assert 'https://api.bkw.ch/api/dyntariffs/v1/tariffs' in (C/'const.py').read_text()
+for file in ('sensor.py', 'binary_sensor.py'):
+    assert '_unrecorded_attributes = frozenset({"prices", "forecast", "slots"})' in (C/file).read_text()
 print('PASS: Python syntax, JSON, repository layout, metadata, translations and 256/512 px PNGs')
 print('This is not a Hassfest or Marketplace-validator result.')

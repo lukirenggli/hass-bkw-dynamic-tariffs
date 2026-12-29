@@ -74,6 +74,17 @@ def binary_by_key(c,key):
     return binary.BkwTariffBinarySensor(c,next(d for d in desc.BINARY_SENSORS if d.key==key))
 
 class RuntimeContracts(unittest.TestCase):
+    def test_large_attributes_are_live_but_not_recorded(self):
+        c=coordinator()
+        current=sensor_by_key(c,'current_price')
+        forecast=sensor_by_key(c,'forecast')
+        ranking=binary_by_key(c,'cheap_25_today')
+        for entity in (current,forecast,ranking):
+            self.assertEqual(entity._unrecorded_attributes, frozenset({'prices','forecast','slots'}))
+        self.assertTrue(current.extra_state_attributes['prices'])
+        self.assertTrue(forecast.extra_state_attributes['forecast'])
+        self.assertTrue(ranking.extra_state_attributes['slots'])
+
     def test_local_tick_does_not_call_api(self):
         c=coordinator(); c.start_clock(); clock['now']=NOW+timedelta(minutes=1)
         c._tick(clock['now'])

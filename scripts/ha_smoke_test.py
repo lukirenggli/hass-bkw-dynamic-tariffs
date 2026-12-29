@@ -71,6 +71,12 @@ async def main():
                 assert hass.states.get(ids['current_price']).state not in ('unknown','unavailable')
                 assert hass.states.get(ids['forecast']).state not in ('unknown','unavailable')
                 assert hass.states.get(ids['forecast']).attributes['forecast_count'] > 0
+                assert hass.states.get(ids['current_price']).attributes['prices']
+                assert hass.states.get(ids['forecast']).attributes['forecast']
+                from custom_components.bkw_dynamic_tariffs.sensor import BkwSensor
+                from custom_components.bkw_dynamic_tariffs.binary_sensor import BkwTariffBinarySensor
+                assert BkwSensor._unrecorded_attributes == frozenset({'prices','forecast','slots'})
+                assert BkwTariffBinarySensor._unrecorded_attributes == BkwSensor._unrecorded_attributes
                 assert hass.states.get(ids['cheap_4h_tomorrow']).state not in ('unknown','unavailable')
                 assert hass.states.get(ids['average_tomorrow']) is None
                 before=fetch.call_count

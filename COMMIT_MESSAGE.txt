@@ -1,0 +1,9 @@
+Summary:
+Release 1.1.2: fix BKW API and reduce recorder storage
+
+Description:
+Migrate to the current BKW tariffs endpoint and request today and tomorrow separately.
+Handle same-host HTTPS redirects safely and tolerate unpublished future tariffs.
+Keep prices, forecast and slots live but exclude them from Recorder storage.
+Add the portable ApexCharts dashboard and negative feed-in notification blueprint.
+Update manifest, regression tests, changelog and release documentation to 1.1.2.

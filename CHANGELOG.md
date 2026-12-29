@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.1.2
+
+- Fix the legacy BKW endpoint HTTP 301 setup failure.
+- Fetch today and tomorrow separately with explicit Swiss-day timestamps and feed_in selection.
+- Accept empty unpublished days without inventing prices; reject unsafe or excessive redirects.
+- Keep large prices/forecast/slots attributes live but unrecorded, following the catalog maintainer recommendation.
+- Add a complete ApexCharts dashboard and negative feed-in notification blueprint.
+- Preserve entity IDs, thresholds, enabled defaults and the 12-hour refresh schedule.
+- Expand offline regression coverage to 91 tests and retain the real-HA CI smoke test.
+- Prepare stable v1.1.2 release metadata and GitHub Desktop instructions.
+
+Prepared release: publish only after the new GitHub checks and a real HA update test pass.
+
+## 1.1.1
+
+- Published patch version following the initial Marketplace/CI preparation.
+- Retain loader/base/network initialization in the HA smoke test.
+
+
 
 ## 1.1.0
 

@@ -1,0 +1,250 @@
+# BKW Dynamic Tariffs - vollständiges Dashboard-Beispiel
+# Empfohlener Repository-Pfad: examples/dashboard-apexcharts.yaml
+#
+# Voraussetzungen:
+# - BKW Dynamic Tariffs eingerichtet.
+# - ApexCharts Card separat installiert und als Dashboard-Ressource geladen.
+# - ApexCharts Card ab Version 2.2.0 für section_mode.
+# - Die vier unten verwendeten Entity-IDs mit deiner Installation abgleichen.
+#   Angepasste Namen oder eine andere Einrichtungssprache können IDs verändern.
+# - Der aktuelle Preissensor muss im Recorder aufgezeichnet werden, damit die
+#   Vergangenheit sichtbar ist. Die Vorhersage liest LIVE-Attribute und braucht
+#   keine aufgezeichneten forecast-/prices-/slots-Attribute.
+#
+# Verwendung:
+# - Neues leeres Dashboard anlegen und dieses Beispiel im Raw-Konfigurationseditor
+#   als vollständige Dashboard-Konfiguration einfügen.
+# - In ein vorhandenes Dashboard nur den Listeneintrag unter views: übernehmen.
+#   Bereits vorhandene views nicht überschreiben und kein zweites views: anlegen.
+# - Im YAML-Editor einer einzelnen Ansicht nur das Objekt ab type: sections
+#   ohne views: und ohne führendes Listenzeichen verwenden; passend einrücken.
+# - Nicht in den Editor einer einzelnen Karte einfügen.
+#
+# Hinweise:
+# - Benutzer-IDs und lokal hochgeladenes Hintergrundbild wurden bewusst entfernt.
+# - Die Zukunft zeigt ausschliesslich veröffentlichte Tarife, keine Schätzwerte.
+# - Leere Zukunftsbereiche können fehlende veröffentlichte Intervalle bedeuten.
+# - Die Historie wächst erst mit aufgezeichneten Sensorzuständen.
+# - Jetzt liegt minutengenau annähernd in der Mitte: 12 h zurück / 12 h voraus.
+# - Feste Y-Achse: Werte ausserhalb -0.4 bis +0.4 CHF/kWh werden abgeschnitten.
+#   Für automatische Skalierung die beiden min/max-Zeilen entfernen.
+# - Die Zeitbeschriftung folgt der lokalen Zeitzone des Browsers.
+# - Keine Automationen oder Gerätesteuerungen werden durch dieses Beispiel erstellt.
+
+views:
+  - type: sections
+    title: BKW-Integration
+    path: bkw-integration
+    icon: mdi:transmission-tower-export
+    max_columns: 4
+    badges:
+      - type: entity
+        entity: sensor.bkw_dynamic_tariffs_aktueller_preis
+        name: Aktueller Tarif
+    header:
+      card:
+        type: markdown
+        text_only: true
+        content: |-
+          # BKW Dynamic Tariffs
+          Dynamische Einspeisevergütung · CHF/kWh
+
+          [Integration auf GitHub](https://github.com/lukirenggli/hass-bkw-dynamic-tariffs)
+    sections:
+      - type: grid
+        column_span: 3
+        cards:
+          - type: custom:apexcharts-card
+            section_mode: true
+            grid_options:
+              columns: full
+              rows: 9
+            header:
+              show: true
+              title: BKW – Verlauf und Tarifvorhersage
+              show_states: true
+              colorize_states: true
+            graph_span: 24h
+            span:
+              start: minute
+              offset: '-12h'
+            update_interval: 1min
+            now:
+              show: true
+              label: Jetzt
+              color: '#475569'
+            yaxis:
+              - min: -0.4
+                max: 0.4
+                decimals: 2
+                apex_config:
+                  tickAmount: 8
+                  title:
+                    text: CHF/kWh
+            apex_config:
+              legend:
+                show: true
+              xaxis:
+                type: datetime
+                labels:
+                  datetimeUTC: false
+              tooltip:
+                x:
+                  format: dd.MM. HH:mm
+              annotations:
+                yaxis:
+                  # Den Schlüssel y ausdrücklich als Text schreiben:
+                  # manche YAML-1.1-Parser interpretieren unquoted y als true.
+                  - 'y': 0
+                    borderColor: '#64748B'
+                    strokeDashArray: 4
+            series:
+              # Historie aus dem Recorder. Der Header zeigt den aktuellen
+              # Sensorzustand, nicht den letzten nichtleeren Diagrammpunkt.
+              - entity: sensor.bkw_dynamic_tariffs_aktueller_preis
+                name: Aktueller Tarif / Verlauf
+                color: '#2563EB'
+                type: line
+                curve: stepline
+                stroke_width: 2
+                extend_to: now
+                fill_raw: 'null'
+                float_precision: 3
+                show:
+                  in_header: raw
+                  legend_value: false
+                transform: |
+                  if (x === null || x === undefined || x === '' ||
+                      x === 'unknown' || x === 'unavailable') return null;
+                  const value = Number(x);
+                  return Number.isFinite(value) ? value : null;
+
+              # Das laufende Intervall reicht von jetzt bis zu seinem bekannten
+              # Ende. Danach null: keine Verlängerung in unbekannte Zukunft.
+              - entity: sensor.bkw_dynamic_tariffs_aktueller_preis
+                name: Laufendes Tarifintervall
+                color: '#2563EB'
+                type: line
+                curve: stepline
+                stroke_width: 3
+                extend_to: false
+                float_precision: 3
+                show:
+                  in_header: false
+                  legend_value: false
+                data_generator: |
+                  if (!entity || !entity.attributes || entity.state == null ||
+                      entity.state === '' || entity.state === 'unknown' ||
+                      entity.state === 'unavailable') return [];
+
+                  const price = Number(entity.state);
+                  const slotStart = Date.parse(entity.attributes.interval_start);
+                  const slotEnd = Date.parse(entity.attributes.interval_end);
+                  const now = Date.now();
+
+                  if (!Number.isFinite(price) || !Number.isFinite(slotStart) ||
+                      !Number.isFinite(slotEnd) || slotStart > now || slotEnd <= now) {
+                    return [];
+                  }
+
+                  return [
+                    [now, price],
+                    [slotEnd - 1, price],
+                    [slotEnd, null]
+                  ];
+
+              # Live-Vorhersage aus entity.attributes.forecast.
+              # null-Punkte bleiben erhalten, damit Datenlücken sichtbar bleiben.
+              - entity: sensor.bkw_dynamic_tariffs_tarifvorhersage
+                name: Tarifvorhersage
+                color: '#A67500'
+                type: line
+                curve: stepline
+                stroke_width: 2
+                extend_to: false
+                float_precision: 3
+                show:
+                  in_header: false
+                  legend_value: false
+                data_generator: |
+                  if (!entity || !entity.attributes ||
+                      entity.state === 'unknown' || entity.state === 'unavailable') {
+                    return [];
+                  }
+                  const forecast = entity.attributes.forecast;
+                  if (!Array.isArray(forecast)) return [];
+
+                  const now = Date.now();
+                  const slots = forecast
+                    .filter(slot => slot && typeof slot === 'object')
+                    .map(slot => ({
+                      start: Date.parse(slot.start),
+                      end: Date.parse(slot.end),
+                      price: slot.price
+                    }))
+                    .filter(slot =>
+                      Number.isFinite(slot.start) &&
+                      Number.isFinite(slot.end) &&
+                      typeof slot.price === 'number' &&
+                      Number.isFinite(slot.price) &&
+                      slot.end > slot.start &&
+                      slot.start > now
+                    )
+                    .sort((a, b) => a.start - b.start);
+
+                  const points = [];
+                  let previousEnd = null;
+
+                  for (const slot of slots) {
+                    if (previousEnd !== null && slot.start < previousEnd) continue;
+                    if (previousEnd !== null && slot.start > previousEnd) {
+                      points.push([previousEnd, null]);
+                      points.push([slot.start - 1, null]);
+                    }
+                    points.push([slot.start, slot.price]);
+                    points.push([slot.end - 1, slot.price]);
+                    previousEnd = slot.end;
+                  }
+                  if (previousEnd !== null) points.push([previousEnd, null]);
+                  return points;
+
+      - type: grid
+        cards:
+          - type: heading
+            heading_style: title
+            heading: Tarifinformationen
+            icon: mdi:information-outline
+          - type: tile
+            entity: sensor.bkw_dynamic_tariffs_aktueller_preis
+            name: Aktueller Tarif
+            vertical: false
+            grid_options:
+              columns: 12
+          - type: tile
+            entity: sensor.bkw_dynamic_tariffs_durchschnittspreis_heute
+            name: Durchschnittspreis heute
+            vertical: false
+            grid_options:
+              columns: 12
+          - type: tile
+            entity: sensor.bkw_dynamic_tariffs_nachster_preiswechsel
+            name: Nächster Preiswechsel
+            vertical: false
+            grid_options:
+              columns: 12
+          - type: markdown
+            content: |-
+              **Hinweise**
+
+              Blau: aufgezeichneter Verlauf und laufendes Tarifintervall.
+              Gold: veröffentlichte zukünftige Tarife.
+
+              Negative Werte bedeuten eine negative Einspeisevergütung.
+              Das ist **nicht** der Strombezugspreis.
+
+              Die Vorhersage reicht nur so weit, wie BKW Tarife veröffentlicht.
+              Fehlende Daten sind nicht gleich einem Preis von null.
+
+              Die feste Diagrammskala reicht von −0.4 bis +0.4 CHF/kWh.
+            grid_options:
+              columns: 12

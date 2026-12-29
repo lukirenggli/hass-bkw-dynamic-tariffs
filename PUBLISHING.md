@@ -1,193 +1,147 @@
-# BKW Dynamic Tariffs im Marketplace veröffentlichen
+# Version 1.1.2 mit GitHub Desktop veröffentlichen
 
-Stand der geprüften Dokumentation: 26. November 2026.
-Das Paket ist vorbereitet; Repository, Release und Katalog-PR musst du selbst
-publizieren. Eine Katalogaufnahme oder bestandene GitHub-Checks werden nicht behauptet.
+Dieses Paket bereitet das Update von v1.1.1 auf **v1.1.2** vor. Der zuletzt
+geprüfte öffentliche Release war v1.1.1. Es wurde nichts auf GitHub geändert,
+kein Tag erstellt und kein Release veröffentlicht. Die neuen GitHub-Prüfungen
+müssen nach deinem Upload ausgeführt werden.
 
-## Bestehendes Repository: Marketplace-/CI-Korrektur einspielen
+## 1. Lokale Repository-Kopie aktualisieren
 
-Dieses Paket behält Version **1.1.0**, da der vorbereitete Release noch nicht
-veröffentlicht wurde. Ist bei dir inzwischen ein Release v1.1.0 erschienen,
-dessen Tag **nicht verschieben**: zuerst eine neue Version in `manifest.json`,
-Changelog, Dokumentation und Versionsprüfung vorbereiten und neu veröffentlichen.
+1. GitHub Desktop öffnen und **hass-bkw-dynamic-tariffs** auswählen.
+2. **Fetch origin**, dann falls angeboten **Pull origin**. Sicherstellen, dass
+   keine eigenen ungesicherten Änderungen übergangen werden.
+3. Von aktuellem **main** einen Branch **release/1.1.2** erstellen.
+4. Das ZIP ausserhalb deiner Repository-Kopie entpacken.
+5. Den **Inhalt** des entpackten Ordners `hass-bkw-dynamic-tariffs` in die lokale
+   Repository-Kopie kopieren und vorhandene Paketdateien ersetzen. Keinen
+   zusätzlichen gleichnamigen Unterordner erzeugen.
+6. Den vorhandenen **.git-Ordner behalten**. `.github`, `.gitignore` und
+   `.gitattributes` sind mitzuliefern. Eigene zusätzliche Dateien nicht löschen.
+   Falls du `.gitattributes` selbst angepasst hast, die vorhandenen Regeln behalten.
+7. Eine eventuell noch vorhandene Datei
+   `custom_components/bkw_dynamic_tariffs/brand/icon.svg` **explizit löschen**.
+   Der Quelltext liegt in `assets/icon.svg`; die beiden Brand-PNGs behalten.
+8. In der Changes-Liste prüfen: keine Zugangsdaten, keine `.storage`-Dateien,
+   keine privaten Benutzer-IDs, keine heruntergeladenen realen Tarifpläne.
 
-1. In GitHub Desktop dein Repository auf den aktuellen Stand bringen und einen
-   Branch **fix/marketplace-validation** erstellen.
-2. ZIP entpacken und den **Inhalt** des Ordners `hass-bkw-dynamic-tariffs` in deine
-   lokale Repository-Kopie kopieren. Bestehende Dateien ersetzen; **.git**,
-   **.gitattributes** und eigene Dateien behalten. `.github` und `.gitignore`
-   mitkopieren. Keinen zusätzlichen Repository-Unterordner anlegen.
-3. **Wichtig bei Kopieren/Überschreiben:** die bisherige Datei
-   `custom_components/bkw_dynamic_tariffs/brand/icon.svg` explizit **löschen**.
-   Sie liegt neu unter `assets/icon.svg`. Ein Kopiervorgang entfernt die alte
-   Datei nicht automatisch; ohne Löschung bleibt die Hassfest-Warnung bestehen.
-   Die beiden PNG-Dateien im `brand`-Ordner unbedingt behalten.
-4. Commit Summary: **Fix Marketplace validation and CI runners**.
-   Optionale Description: **Pin Ubuntu 24.04, update GitHub actions, use Python
-   3.14 patches and move the SVG source out of the integration brand folder.**
-5. Pushen und Pull Request nach **main** erstellen. Die Topics im nächsten
-   Abschnitt **vor der Validierung** setzen. Ohne Topics bleibt der
-   Marketplace-Job rot, obwohl die Dateien korrekt sind.
-6. Alle vier Jobs grün werden lassen, Änderungen prüfen und zusammenführen.
-   Auch den abschliessenden Workflow auf **main** kontrollieren. Erst danach
-   **v1.1.0** als vollständigen Release veröffentlichen und die Katalogaufnahme
-   gemäss Schritt 6 beantragen.
+## 2. Commit: Summary und Description
 
-### Was diese Korrektur ändert
+**Summary** – genau diese Zeile:
 
-- Vor dem BKW-Einrichtungsdialog lädt der Smoke-Test jetzt auch die echte
-  HA-Netzwerkkomponente und prüft die HTTP-/DNS-Initialisierung. Dies adressiert
-  den gemeldeten `KeyError: network`. Keine Integrationsabhängigkeit wurde
-  hinzugefügt und kein Test wird übersprungen.
+```text
+Release 1.1.2: fix BKW API and reduce recorder storage
+```
 
-- HA-Smoke-Test initialisiert jetzt den Loader und die Basisfunktionen vor dem
-  Komponentenstart. Das behebt die gemeldete fehlende Loader-Struktur
-  (`KeyError: integrations`) in der Testvorbereitung. Der komplette reale
-  HA-Test muss anschliessend auf GitHub erneut laufen.
+**Description** – diese Zeilen:
 
-- Feste Runner-Version **ubuntu-24.04**, statt einem wechselnden `ubuntu-latest`.
-- `actions/checkout@v7` und `actions/setup-python@v7` verwenden Node 24.
-- Python-Jobs verwenden **3.14** mit `check-latest: true`; eine zusätzliche
-  Prüfung verlangt mindestens **3.14.2**. HA bleibt für reproduzierbare Tests
-  auf **2026.11.3** festgelegt.
-- In `brand/` bleiben ausschliesslich die unterstützten PNGs. Der bearbeitbare
-  SVG-Quelltext bleibt für Mitwirkende unter `assets/icon.svg` erhalten.
-- Strukturprüfung erkennt unzulässige Brand-Dateien und Rückfälle in der
-  Runner-/Python-Konfiguration.
-- Keine Marketplace-Prüfung wird ignoriert oder deaktiviert.
+```text
+Migrate to the current BKW tariffs endpoint and request today and tomorrow separately.
+Handle same-host HTTPS redirects safely and tolerate unpublished future tariffs.
+Keep prices, forecast and slots live but exclude them from Recorder storage.
+Add the portable ApexCharts dashboard and negative feed-in notification blueprint.
+Update manifest, regression tests, changelog and release documentation to 1.1.2.
+```
 
-Die Offline-Prüfung kann GitHub Actions, Hassfest und den echten
-Home-Assistant-Smoke-Test **nicht** ausführen. Nach dem Upload können dort
-weitere Fehler sichtbar werden; ein erfolgreicher CI-Lauf wird nicht behauptet.
+Die Texte stehen auch in **COMMIT_MESSAGE.txt**. Danach **Commit to release/1.1.2**,
+**Publish branch** beziehungsweise **Push origin** und **Create Pull Request**.
 
-## 1. Repository anlegen
+PR-Titel: **Release 1.1.2: BKW API migration and recorder optimization**.
+Die Description aus dem Commit kann auch als PR-Beschreibung dienen.
+Ziel ist **dein Repository > main**, nicht `hacs/default`.
 
-Auf [GitHub / neues Repository](https://github.com/new) als **lukirenggli**:
+## 3. Prüfen, testen, zusammenführen
 
-- Name: **hass-bkw-dynamic-tariffs**
-- Sichtbarkeit: **Public**
-- Beschreibung: **BKW dynamic feed-in tariffs for Home Assistant with price sensors and configurable thresholds.**
-- Noch keine README, Lizenz oder .gitignore automatisch erzeugen; sie sind im Paket.
+Die vier Jobs von **Validate** müssen auf dem neuen Stand erfolgreich sein:
+Marketplace validation, Hassfest, unit-tests und ha-smoke-test.
+Keine Prüfungen ignorieren oder zum Erzwingen des Release abschalten.
 
-Das ZIP lokal entpacken und **den Inhalt des Repository-Ordners** hochladen,
-nicht das ZIP und nicht noch einen zusätzlichen äusseren Ordner.
-Am zuverlässigsten mit GitHub Desktop: Repository klonen, alle Dateien hinein
-kopieren, committen und pushen. Versteckte Dateien/Ordner **.github** und
-**.gitignore** unbedingt einschliessen.
+Offline bestehen im Erstellungspaket 91 Unit-Tests und die Strukturprüfung.
+Das ersetzt den neuen GitHub-Lauf und den echten Test in deiner Installation
+nicht. Vor dem Test ein HA-Backup erstellen. Beim Update insbesondere prüfen:
 
-Das Root muss u. a. `README.md`, `LICENSE`, `hacs.json`, `.github` und
-`custom_components/bkw_dynamic_tariffs` enthalten. Nur **eine** Integration in
-`custom_components`.
+- kein HTTP-301-Einrichtungsfehler mehr;
+- aktueller Tarif und Intervallgrenzen passen zur BKW-Antwort;
+- fehlende morgige Tarife führen nicht zu erfundenen Preisen;
+- Preiswechsel und Countdown laufen ohne zusätzliche lokale HTTP-Abrufe;
+- Schwellen, Entity-IDs und optional aktivierte Sensoren bleiben erhalten;
+- `prices`, `forecast`, `slots` sind live vorhanden;
+- Dashboard und Blueprint lassen sich separat importieren.
 
-## 2. GitHub-Metadaten setzen
+PR erst danach zusammenführen. Anschliessend den erfolgreichen Validate-Lauf
+auf **main** kontrollieren. Den geprüften main-Commit für den Release verwenden.
 
-Die Topics sind **GitHub-Metadaten**, keine Datei im ZIP. Rechts auf der
-Repository-Startseite bei **About** das Zahnrad anklicken. Eine Beschreibung
-als einfachen Text eintragen, ohne Markdown-Sternchen, zum Beispiel:
+## 4. Vollständigen stabilen Release publizieren
 
-**Dynamische Einspeisevergütung der BKW für Home Assistant mit Preissensoren,
-Tarifvorhersage und konfigurierbaren Schwellen.**
+Auf GitHub in **lukirenggli/hass-bkw-dynamic-tariffs**:
 
-Die folgenden **Topics einzeln hinzufügen** und speichern:
-`home-assistant`, `homeassistant`, `marketplace`, `hacs`, `bkw`, `dynamic-tariffs`,
-`feed-in`, `switzerland`, `energy`.
+1. **Releases > Draft a new release** öffnen.
+2. Bei **Choose a tag** `v1.1.2` eingeben und den Vorschlag
+   **Create new tag: v1.1.2 on publish** anklicken.
+3. **Target: main**; es muss der soeben geprüfte Stand sein.
+4. **Release title: BKW Dynamic Tariffs 1.1.2**.
+5. Inhalt von **RELEASE_NOTES.md** als Beschreibung kopieren. Die erste
+   Überschrift darf weggelassen werden, wenn sie den Titel nur wiederholt.
+6. **Set as a pre-release** ausgeschaltet lassen. Falls angeboten, als
+   **latest release** kennzeichnen. Dann **Publish release**.
+7. Kontrolle: Release ist veröffentlicht, kein Draft; Tag `v1.1.2` zeigt auf
+   den neuen Commit; das Manifest am Tag enthält **1.1.2**.
 
-Unter **Settings > General > Features** **Issues** einschalten.
-GitHub muss die MIT-Lizenz erkennen. Unter **Actions** die Workflows zulassen.
-Keine Secrets, Tokens oder BKW-Zugangsdaten ins Repository schreiben.
+Ein Tag allein, ein Commit auf main oder ein hochgeladenes ZIP reicht nicht.
+`hacs.json` bleibt unverändert. Ein ZIP-Release-Asset ist nicht nötig: Das
+Repository verwendet keine `zip_release`-Installation. Das gelieferte ZIP ist
+für deine lokale GitHub-Desktop-Kopie, nicht als HA-App/Add-on zu installieren.
 
-## 3. Checks und realen Test bestehen
+**Bestehende Tags v1.1.0/v1.1.1 nicht verschieben, löschen oder überschreiben.**
+Falls v1.1.2 inzwischen schon veröffentlicht wurde, dieses Paket nicht unter
+selbem Tag neu veröffentlichen; zuerst den nächsten Patchstand vorbereiten.
 
-Der vorbereitete Workflow **Validate** enthält:
+## 5. Wie Anwender das Update erhalten
 
-- **Marketplace validation (HACS action)**: `hacs/action`, Kategorie `integration`,
-  **keine ignorierten Prüfungen**.
-- **hassfest**: offizieller Home-Assistant-Validator.
-- **unit-tests**: reine Python-Preis-/API-Tests und Struktur-/Asset-Prüfung.
-- **ha-smoke-test**: Import, Einrichtung, alle 31 registrierten Entitäten (14 aktiv, 17 optional), Options-/Number-
-  Änderung ohne Netzwerkabruf, lokale Uhr, Refresh und Unload in echtem HA,
-  mit gemockter BKW-API. Python 3.14 (mindestens 3.14.2), Ubuntu 24.04, HA 2026.11.3.
+Die Marketplace-Integration verwaltet für installierte Repositorys eine eigene
+Update-Entität. Nach Erkennung des neuen stabilen Release erscheint er unter
+**Einstellungen > Updates**. Anwender installieren das Update und starten
+Home Assistant danach neu. Eine neue Update-Entität in BKW Dynamic Tariffs
+selbst ist dafür nicht erforderlich; die vorhandenen BKW-Entitäten bleiben stabil.
 
-Warte, bis **alle Jobs grün sind**. Bei einem Fehler die Meldung beheben und erneut
-pushen. Der Offline-Erstellungstest ersetzt Hassfest und HA-Laufzeittests nicht.
-Teste anschliessend in deiner eigenen Home-Assistant-Installation gemäss [TESTING.md](TESTING.md).
+Laut aktueller Marketplace-Dokumentation:
 
-## 4. Vollständiges GitHub-Release publizieren
+- Der Marketplace prüft den Katalog alle **6 Stunden** auf neue Versionen.
+  Der neue Release muss zunächst im Katalog verarbeitet werden; eine Anzeige
+  unmittelbar nach Publish ist deshalb nicht garantiert.
+- Noch nicht katalogisierte Custom Repositorys werden beim HA-Start und danach
+  alle **48 Stunden** direkt über GitHub geprüft, mit aktiver GitHub-Verbindung.
+- Ein deaktivierter Marketplace liefert keine Updates.
+- Rein manuell kopierte Integrationen ohne Marketplace-Verwaltung erhalten
+  dadurch keine automatische Marketplace-Updatemeldung.
 
-Nach bestandenen Checks **Releases > Draft a new release**:
+Wenn dein Repository bereits im Katalog aufgenommen wurde, für ein normales
+Release **keinen neuen Aufnahme-PR** bei `hacs/default` erstellen. Ist die erste
+Aufnahme noch offen, den bestehenden PR korrekt aktualisieren beziehungsweise
+Rückfragen bearbeiten. Aufnahme und Release-Update sind unterschiedliche Prozesse.
+GitHub Watch/Star/Follow ist nicht gleich einer Installation über Marketplace.
 
-- Tag: **v1.1.0**, Zielbranch: **main**.
-- Titel: **BKW Dynamic Tariffs 1.1.0**.
-- Release Notes aus [CHANGELOG.md](CHANGELOG.md), plus bekannte Einschränkung
-  der 12-Stunden-Abdeckung.
-- Als normales Release veröffentlichen, nicht Draft und nicht Pre-release.
+Es wird kein Update ungefragt auf den Geräten der Anwender installiert.
+Dashboards und Blueprints aus den Beispielen werden nicht automatisch in deren
+Konfiguration angelegt oder durch das Integrationsupdate ersetzt.
 
-`manifest.json` enthält die Version `1.1.0`. Nur ein Tag reicht für den Katalog nicht.
-Ein zusätzliches ZIP-Release-Asset ist nicht nötig: `zip_release` ist nicht gesetzt.
-Marketplace installiert die Integration aus den Repository-Dateien am Release-Tag.
+## 6. Update kontrollieren
 
-## 5. Vorabinstallation aus Link testen
+- Öffentlicher Release: `https://github.com/lukirenggli/hass-bkw-dynamic-tariffs/releases/tag/v1.1.2`
+  – erreichbar **erst nach deiner Veröffentlichung**.
+- Auf dem GitHub-Release die zugehörige Version des Manifests kontrollieren.
+- In einer über Marketplace verwalteten Testinstallation die angebotene Version
+  und Release Notes prüfen; nach Installation HA neu starten.
+- Falls das Update nicht sofort angezeigt wird, zunächst Katalog-/GitHub-
+  Prüfzyklus abwarten und Marketplace-Verbindung sowie Fehlerprotokoll prüfen.
+- Bei Problemen kein altes Release umtaggen: Fehler in einem neuen Patchrelease
+  beheben. Für ein lokales Zurücksetzen ein geeignetes HA-Backup verwenden.
 
-In Home Assistant als Administrator **Einstellungen > Marketplace > Aus Link
-hinzufügen / Add from link** und folgende URL verwenden:
+## Quellen und weiterführende Anleitung
 
-https://github.com/lukirenggli/hass-bkw-dynamic-tariffs
+- [Marketplace: Updates und Installation](https://www.home-assistant.io/integrations/marketplace/)
+- [Katalog, Custom Repositorys und Prüfintervalle](https://contributors.home-assistant.io/marketplace/guides/catalog/)
+- [BKW API](https://api.bkw.ch/api/dyntariffs/swagger/v1/swagger.json)
+- [Testplan](TESTING.md)
 
-GitHub verbinden, wenn angefordert. Integration installieren und einrichten;
-einen vom Marketplace angeforderten Neustart ausführen. Noch nicht katalogisierte
-Repos benötigen eine GitHub-Verbindung, normale Kataloginstallationen nicht.
-Dies ist bereits öffentlich nutzbar, aber **noch keine globale Kataloglistung**.
-
-## 6. Aufnahme in den Standardkatalog beantragen
-
-1. [hacs/default](https://github.com/hacs/default) unter deinem persönlichen
-   Account forken. Der Name des Katalog-Repositories bleibt trotz Marketplace so.
-2. Einen neuen Branch von **master** erstellen, nicht direkt auf master arbeiten.
-3. Die Datei **integration** bearbeiten. In der JSON-Liste alphabetisch den Eintrag
-   `lukirenggli/hass-bkw-dynamic-tariffs` einfügen. Kommas und Sortierung beachten;
-   bestehende Einträge nicht entfernen.
-4. Pull Request zum Ursprungsrepository eröffnen, **Allow edits by maintainers**
-   aktivieren und die aktuelle PR-Vorlage vollständig und wahrheitsgetreu ausfüllen.
-5. Links zu deinem vollständigen Release, dem bestandenen HACS-Action-Lauf ohne
-   `ignore` und dem bestandenen Hassfest-Lauf eintragen. Die Links erst nach den
-   realen erfolgreichen Läufen verwenden; nicht behaupten, dass sie schon bestehen.
-6. Review abwarten und Rückfragen bearbeiten. Keine Personen für ein Review anfordern.
-
-Du bist als Repository-Eigentümer berechtigt, den PR zu stellen. Eine Aufnahme ist
-nicht garantiert und kann laut offizieller Dokumentation Monate dauern. Nach dem
-Merge wird das Repository beim nächsten Katalogscan aufgenommen und ist ohne
-manuellen Link im Marketplace suchbar. Regionseintrag `country: CH` ist vorhanden.
-
-**Nicht verwechseln:** Eine Marketplace-Listung macht das Projekt nicht zu einer
-von Home Assistant geprüften, offiziell unterstützten Core-Integration. Dafür
-wäre ein eigener Entwicklungs- und Review-Prozess erforderlich.
-
-## 7. Nach der Veröffentlichung
-
-Issues beantworten, neue HA-Versionen testen, Version und Changelog bei Updates
-anpassen, GitHub-Checks bestehen lassen und ein neues Release erstellen. Repository
-nicht einfach löschen, wenn es im Katalog gelistet ist. Erst eine Entfernung beantragen.
-
-## Konformität: vorbereitet vs. noch offen
-
-| Im Paket vorhanden | Vor der Einreichung durch dich nötig |
-|---|---|
-| Eigenständige Domain, eine Integration | Domainkonflikt im aktuellen Core/Katalog prüfen |
-| Manifest, `hacs.json`, Kategorie Energiepreise | Öffentliche Repo und About-Metadaten |
-| UI-Flow, stabile Unique IDs, DE/EN | Reale erfolgreiche HA-Tests |
-| Lokales `brand/icon.png` 256 px und `icon@2x.png` 512 px | Bestandene HACS-Action und Hassfest |
-| MIT-Lizenz und Community-Kennzeichnung | Vollständiges GitHub-Release |
-| README, Banner, Test-/CI-Dateien | Katalog-PR und Annahme durch Maintainer |
-
-## Offizielle Quellen
-
-- [Marketplace nutzen und aus Link installieren](https://www.home-assistant.io/integrations/marketplace/)
-- [HACS wird Marketplace; Katalog bleibt gleich](https://www.hacs.xyz/docs/marketplace/)
-- [Aktuelle Katalogaufnahme](https://contributors.home-assistant.io/marketplace/guides/catalog/)
-- [Validierungsregeln](https://contributors.home-assistant.io/marketplace/reference/validation/)
-- [Repository-Struktur und README-Ausschlussmarker](https://contributors.home-assistant.io/marketplace/reference/repository-structure/)
-- [hacs.json](https://contributors.home-assistant.io/marketplace/reference/hacs-json/)
-- [Lokale Brand-Assets](https://contributors.home-assistant.io/core/integrations/brands/)
-
-README-Ausschlussmarker sind schon vorbereitet; ihre Ausblendung im Marketplace
-beginnt gemäss Dokumentation erst mit Home Assistant 2026.12.
+Die Intervalle beziehen sich auf den aktuellen integrierten Marketplace; ältere
+HACS-Versionen können andere Bedienwege und Prüfintervalle haben.

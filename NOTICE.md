@@ -9,12 +9,21 @@ Datenquelle: BKW Energie AG.
 
 - [Swagger UI](https://api.bkw.ch/api/dyntariffs/swagger/index.html)
 - [OpenAPI-Spezifikation](https://api.bkw.ch/api/dyntariffs/swagger/v1/swagger.json)
-- [Live-Endpunkt](https://api.bkw.ch/api/dyntariffs/v1/Tariffs/energyreturn)
+- [Live-Endpunkt](https://api.bkw.ch/api/dyntariffs/v1/tariffs?tariff_type=feed_in)
 - [BKW: dynamische Abnahmevergütung](https://www.bkw.ch/de/strom-in-der-grundversorgung/eigenen-strom-teilen-und-verkaufen/strom-ins-oeffentliche-stromnetz-einspeisen/dynamische-abnahmeverguetung)
 
-Die Spezifikation nennt UTC-Zeitstempel, `feed_in`, möglicherweise fehlende Intervalle
-und den Verzicht auf Query-Parameter. Die Integration folgt diesen Eigenschaften,
-statt aus der CKW-API Datumsparameter oder eine 96-Werte-Garantie zu übernehmen.
+Die aktuelle Spezifikation nennt UTC-Zeitstempel und das Feld `feed_in`. Sie
+unterstützt die Auswahl des Tariftyps und explizite Zeiträume. Ohne Zeitraum
+kann der Standardtag ab 17 Uhr auf morgen wechseln. Version 1.1.2 verwendet
+getrennte Tagesabfragen, damit unveröffentlichte zukünftige Tage den heutigen
+Plan nicht verdrängen. Fehlende Intervalle werden nicht ergänzt.
+
+Der BKW-Disclaimer nennt EPEX SPOT als Datenquelle und beschränkt die Verwendung
+der Preisinformationen auf Informationszwecke und persönliche Nutzung im
+Zusammenhang mit dem Einspeisetarif. Kommerzielle Wiederverwendung, Reproduktion
+oder Weitergabe an Dritte erfordert eine entsprechende Berechtigung. Die
+MIT-Lizenz dieses Projekts hebt diese Datenrechte nicht auf. Im Repository
+werden keine echten vollständigen BKW-Tarifpläne als Testdaten veröffentlicht.
 
 Unabhängige Community-Integration, kein offizielles BKW-Produkt. Nicht von BKW oder
 dem Home-Assistant-Team geprüft, unterstützt oder empfohlen. Markenrechte verbleiben

@@ -9,7 +9,7 @@ Tagesstatistiken und konfigurierbare Preisschwellen für deine Automationen.
 Strom, nicht teureren Netzbezug. Die Integration steuert selbst keine Geräte.
 
 Unabhängige Community-Integration; nicht offiziell von BKW oder Home Assistant.
-Mindestversion: **Home Assistant 2026.11.0**. Keine Zugangsdaten oder API-Schlüssel.
+Aktuelle vorbereitete Version: **1.1.2**. Mindestversion: **Home Assistant 2026.11.0**. Keine Zugangsdaten oder API-Schlüssel.
 
 <!-- ha-marketplace:exclude-start -->
 [![Im Home Assistant Marketplace öffnen](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=lukirenggli&repository=hass-bkw-dynamic-tariffs&category=integration)
@@ -217,8 +217,9 @@ nach jedem abgeschlossenen API-Versuch neu berechnet.
 
 ## Aktualisierung und Datenqualität
 
-- **Netzwerk:** ein Abruf beim Einrichten zur API-Prüfung, ein Abruf beim Laden
-  der Integration (auch nach Neustart), danach alle **12 Stunden**.
+- **Netzwerk:** ein Aktualisierungszyklus beim Einrichten zur API-Prüfung, ein
+  Zyklus beim Laden (auch nach Neustart), danach alle **12 Stunden**. Jeder normale
+  Zyklus fragt heute und morgen separat ab und enthält damit zwei HTTP-Requests.
 - **Manuell:** der Button und die Home-Assistant-Aktion `homeassistant.update_entity`
   können zusätzliche Abrufe auslösen. Der Coordinator bündelt schnelle Anfragen
   mit einem kurzen Debounce. Ein manueller Abruf setzt den 12-Stunden-Timer neu.
@@ -240,14 +241,58 @@ nach jedem abgeschlossenen API-Versuch neu berechnet.
   Zeitzonenfehler oder überlappende Intervalle verwerfen die neue Antwort. Ein
   zurückgesetzter Publikationszeitstempel überschreibt keinen neueren Plan.
 
+### API-Endpunkt und Abfragezeitraum ab 1.1.2
+
+Die Integration verwendet den aktuellen Endpoint
+`https://api.bkw.ch/api/dyntariffs/v1/tariffs` mit `tariff_type=feed_in` und
+expliziten `start_timestamp`/`end_timestamp`-Parametern. Heute und morgen werden
+**separat** angefragt, jeweils von Mitternacht bis Mitternacht in `Europe/Zurich`,
+als UTC-Zeitstempel mit Offset. Auch 23-/25-Stunden-Tage werden korrekt abgegrenzt.
+
+Ein gemeinsamer Zwei-Tage-Abruf kann leer zurückkommen, obwohl der heutige Plan
+bereits vorliegt. Die getrennten Abrufe vermeiden diese Einschränkung und die
+automatische Auswahl des morgigen Tages nach 17 Uhr. Ein leeres, noch nicht
+veröffentlichtes Tagesresultat ist kein Fehler, solange der andere Tag gültige
+Preise liefert. HTTP-/Netzwerkfehler oder ungültige Antworten bleiben Fehler.
+
+Bei Weiterleitungen werden nur HTTPS-Ziele auf `api.bkw.ch` ohne Zugangsdaten und
+mit Standardport akzeptiert; maximal drei Weiterleitungen pro Tagesabruf.
+SSL-Prüfung und 30-Sekunden-Timeout je HTTP-Anfrage bleiben eingeschaltet.
+
+[Offizielle API-Spezifikation](https://api.bkw.ch/api/dyntariffs/swagger/v1/swagger.json).
+
 ### Grenze des 12-Stunden-Intervalls
 
-Der dokumentierte Endpunkt akzeptiert **keine Query-Parameter**. Es kann deshalb
-kein Datum für morgen angefordert werden. Die API garantiert in der geprüften
-Spezifikation keine durchgehende Vorschau über die nächsten 12 Stunden.
-Wenn noch keine Folgepreise vorhanden sind, können bis zum nächsten Abruf Lücken
-entstehen. Es gibt absichtlich **keinen zusätzlichen automatischen Abruf** bei
-Mitternacht oder Datenende. Bei Bedarf **Tarife aktualisieren** drücken.
+Ein normaler Aktualisierungszyklus besteht jetzt aus **zwei HTTP-Requests**,
+für heute und morgen. Der Coordinator-Zyklus bleibt bei **12 Stunden**.
+Noch unveröffentlichte Preise können nicht angefordert oder berechnet werden.
+Es gibt keinen zusätzlichen automatischen Abruf bei Mitternacht oder Datenende.
+Bei Bedarf **Tarife aktualisieren** drücken. Einrichtung und Neustart verursachen
+zusätzliche Aktualisierungen; Weiterleitungen können weitere Requests verursachen.
+
+### Recorder und Live-Attribute
+
+Die grossen Listen `prices`, `forecast` und `slots` werden ab 1.1.2 ausdrücklich
+**nicht im Recorder gespeichert**. Sie bleiben in den Live-Entity-Attributen,
+im Dashboard und für Automationen verfügbar. Der skalare Sensorzustand bleibt
+aufzeichnungsfähig, sofern der Sensor nicht in deiner Recorder-Konfiguration
+gefiltert wird. Die Änderung löscht keine bestehenden Datenbankeinträge.
+
+### Fertiges Dashboard und Blueprint
+
+- [Vollständiges ApexCharts-Dashboard](examples/dashboard-apexcharts.yaml):
+  12 Stunden Vergangenheit / 12 Stunden Zukunft, Jetzt in der Mitte,
+  feste Skala von -0.4 bis +0.4 CHF/kWh. ApexCharts separat installieren und
+  die Entity-IDs mit deiner Installation abgleichen. Im Raw-Editor eines neuen
+  Dashboards einfügen; bestehende Dashboards nicht vollständig überschreiben.
+- [Blueprint: negative Einspeisevergütung](blueprints/automation/negative-feed-in-alert.yaml):
+  aktuellen BKW-Preissensor und Benachrichtigungsaktion auswählen.
+  Standardmässig eine Meldung in Home Assistant, keine Gerätesteuerung.
+  Datei unter **Automationen & Szenen > Blueprints > Blueprint importieren**
+  über ihren GitHub-Link importieren und daraus eine Automation erstellen.
+
+Die Installation der Integration erstellt diese Beispiele **nicht automatisch**.
+Die genauen Installationshinweise und Voraussetzungen stehen in den YAML-Dateien.
 
 ## Automation sicher verwenden
 
@@ -294,7 +339,7 @@ keine Rechte an BKW-Daten oder Marken. Keine Abrechnungssoftware.
 
 **Vor Veröffentlichung:** lokale Unit-Tests und Strukturprüfung ausführen,
 GitHub-Checks bestehen lassen und im echten Home Assistant testen. Der
-Versionswert `1.1.0` ist vorbereitet; er bedeutet nicht, dass bereits ein Release
+Versionswert `1.1.2` ist vorbereitet; er bedeutet nicht, dass bereits ein Release
 publiziert oder eine Aufnahme in den Marketplace erfolgt ist.
 
 ## Entwicklung und Veröffentlichung
@@ -310,7 +355,7 @@ python3 scripts/check_repository.py
 Auf GitHub werden zusätzlich Marketplace-Validierung, Hassfest und ein
 Home-Assistant-Smoke-Test auf Python 3.14 (mindestens 3.14.2) unter Ubuntu 24.04 ausgeführt. Die Unit-Tests benötigen
 keine laufende Home-Assistant-Installation; API-Tests verwenden HTTP-Mocks und
-das Paket `aiohttp` aus `requirements-dev.txt`. Im GitHub-Testjob wird es automatisch bereitgestellt.
+die Pakete `aiohttp` und `PyYAML` aus `requirements-dev.txt`. Im GitHub-Testjob wird es automatisch bereitgestellt.
 
 ### English summary
 
@@ -324,8 +369,13 @@ and a published-tariff forecast. There are 31 entities, 17 disabled by default.
 Network polling is every 12 hours; current price, threshold states and countdown
 advance locally. All prices and thresholds use CHF/kWh. Daily mean/min/max require
 a complete Swiss calendar day (`Europe/Zurich`), with a duration-weighted mean.
-Missing intervals are unavailable; expired values are never extended. The API
-accepts no date parameters, so twelve-hour polling cannot guarantee uninterrupted
-coverage. Use the refresh button when needed. Thresholds persist as entry options.
+Missing intervals are unavailable; expired values are never extended. Version 1.1.2
+uses the current BKW endpoint and explicit requests for today and tomorrow.
+Unpublished future prices and twelve-hour polling can still leave coverage gaps. Use the refresh button when needed. Thresholds persist as entry options.
 
 Independent community integration; not endorsed by BKW or Home Assistant.
+
+For the 1.1.2 update, see [release notes](RELEASE_NOTES.md) and the
+[GitHub Desktop publishing guide](PUBLISHING.md). Large tariff lists remain
+available live but are excluded from Recorder storage. Optional dashboard and
+blueprint examples are included and must be imported separately.

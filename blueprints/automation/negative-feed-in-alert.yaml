@@ -1,0 +1,174 @@
+# Empfohlener Repository-Pfad:
+# blueprints/automation/negative-feed-in-alert.yaml
+#
+# Installation:
+# - In config/blueprints/automation/bkw_dynamic_tariffs/ ablegen und Blueprints
+#   neu laden; anschliessend eine Automation aus diesem Blueprint erstellen.
+# - Nach Veröffentlichung auf GitHub alternativ die URL dieser Datei über
+#   Einstellungen > Automationen & Szenen > Blueprints > Blueprint importieren
+#   verwenden.
+# - Den Sensor für den AKTUELLEN Einspeisetarif auswählen, nicht die Vorhersage,
+#   Tagesstatistik oder einen Sensor für Strombezugspreise.
+#
+# Verhalten:
+# - Meldung beim Eintritt in einen negativen Tarifbereich, nicht jede Minute.
+# - Gleiche oder weitere negative Preise erzeugen keine neue Meldung.
+# - Nach einem nichtnegativen Preis wird beim nächsten negativen Preis erneut
+#   gemeldet. Nach unavailable/unknown und anschliessendem negativem Wert kann
+#   ebenfalls eine neue Meldung erfolgen.
+# - Beim HA-Start wird ein bereits verfügbarer negativer Preis ebenfalls gemeldet.
+# - Fehlende oder ungültige Werte werden nicht als Preis null interpretiert.
+# - Keine automatische Gerätesteuerung und keine Abschaltung der Einspeisung.
+#
+# Eigene Benachrichtigungsaktionen können diese Variablen verwenden:
+#   tariff_entity       Entity-ID des ausgewählten Sensors
+#   tariff_name         Anzeigename des Sensors
+#   tariff_price_chf    Auslösender Preis als Zahl in CHF/kWh
+#   tariff_price_text   Auslösender Preis mit drei Nachkommastellen und CHF/kWh
+#   tariff_interval_start / tariff_interval_end   Intervallgrenzen als ISO-Text,
+#                       sofern der Sensor sie bereitstellt; sonst leerer Text.
+# Die ISO-Zeitstempel können UTC enthalten. Für lokale Anzeige in Templates:
+# {{ as_local(as_datetime(tariff_interval_end)).strftime('%d.%m.%Y %H:%M') }}
+# Nur verwenden, wenn tariff_interval_end nicht leer ist.
+
+blueprint:
+  name: BKW Dynamic Tariffs – Warnung bei negativer Einspeisevergütung
+  description: |-
+    Benachrichtigt beim Eintritt in eine negative BKW-Einspeisevergütung.
+
+    **Voraussetzung:** BKW Dynamic Tariffs ist eingerichtet. Wähle den Sensor
+    für den **aktuellen Preis in CHF/kWh**, nicht den Tarifvorhersage-Sensor.
+
+    Die Standardaktion erstellt eine dauerhafte Benachrichtigung in Home
+    Assistant. Du kannst sie durch eigene Aktionen ersetzen, beispielsweise
+    eine Push-Nachricht über einen bereits eingerichteten Benachrichtigungsdienst.
+    Verfügbare Nachrichtenvorlagen: `{{ tariff_name }}`,
+    `{{ tariff_price_text }}` und `{{ tariff_entity }}`.
+
+    Der Tarif muss **strikt unter null** liegen; null ist nicht negativ.
+    Die Automation meldet nicht bei jedem lokalen Minutenupdate oder bei jedem
+    weiteren negativen Tarifintervall. Bei einem späteren Wechsel von einem
+    nichtnegativen zu einem negativen Preis wird erneut benachrichtigt.
+    Nach fehlenden Daten und beim Neustart von Home Assistant kann ebenfalls
+    eine neue Meldung entstehen.
+
+    Fehlende, ungültige oder nicht in CHF/kWh angegebene Zustände lösen keine
+    Benachrichtigung aus. Die Meldung wird nicht automatisch entfernt, wenn
+    der Tarif wieder positiv wird.
+
+    **Wichtig:** Das ist eine Einspeisevergütung, kein Strombezugspreis.
+    Dieser Blueprint schaltet keine Geräte und begrenzt keine Einspeisung.
+    Vor dem Einsatz eigene Aktionen prüfen. Unabhängiges Community-Projekt,
+    keine offizielle BKW- oder Home-Assistant-Automation.
+  domain: automation
+  homeassistant:
+    min_version: '2024.10.0'
+  input:
+    current_tariff_sensor:
+      name: Aktueller BKW-Einspeisetarif
+      description: |-
+        Sensor „Aktueller Preis“ der Integration BKW Dynamic Tariffs.
+        Der Zustand muss ein Preis in CHF/kWh sein. Beispiel:
+        sensor.bkw_dynamic_tariffs_aktueller_preis.
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              integration: bkw_dynamic_tariffs
+          multiple: false
+    notification_actions:
+      name: Benachrichtigungsaktionen
+      description: |-
+        Standard: Benachrichtigung innerhalb von Home Assistant.
+        Für eine Handy-Nachricht hier den eigenen Benachrichtigungsdienst wählen.
+        In Nachrichtentexten kannst du {{ tariff_price_text }} und
+        {{ tariff_name }} verwenden. Es werden keine Empfänger vorausgesetzt.
+      default:
+        - action: persistent_notification.create
+          data:
+            title: BKW – negative Einspeisevergütung
+            message: |-
+              {{ tariff_name }}: {{ tariff_price_text }}.
+
+              Die aktuelle Einspeisevergütung ist negativ. Prüfe deine
+              Einspeisestrategie und die für deine Anlage geltenden Bedingungen.
+
+              Dies ist kein Strombezugspreis. Die Meldung beschreibt den Tarif
+              zum Auslösezeitpunkt; den aktuellen Zustand findest du im Dashboard.
+            notification_id: bkw_dynamic_tariffs_negative_feed_in
+      selector:
+        action: {}
+
+variables:
+  tariff_entity: !input current_tariff_sensor
+  # Bei einer Tarifauslösung den auslösenden Zustand verwenden, damit die
+  # Nachricht auch bei einem unmittelbar folgenden Preiswechsel konsistent ist.
+  # Beim HA-Start den aktuell verfügbaren Zustand verwenden.
+  tariff_raw_state: >-
+    {%- if trigger is defined and trigger.id == 'negative_price'
+          and trigger.to_state is not none -%}
+      {{ trigger.to_state.state }}
+    {%- else -%}
+      {{ states(tariff_entity) }}
+    {%- endif -%}
+  tariff_unit: >-
+    {%- if trigger is defined and trigger.id == 'negative_price'
+          and trigger.to_state is not none -%}
+      {{ trigger.to_state.attributes.get('unit_of_measurement', '') }}
+    {%- else -%}
+      {{ state_attr(tariff_entity, 'unit_of_measurement') or '' }}
+    {%- endif -%}
+  tariff_price_chf: '{{ tariff_raw_state | float(none) }}'
+  tariff_price_text: >-
+    {%- if tariff_price_chf is number -%}
+      {{ '%.3f' | format(tariff_price_chf) }} CHF/kWh
+    {%- else -%}
+      unavailable
+    {%- endif -%}
+  tariff_name: >-
+    {{ state_attr(tariff_entity, 'friendly_name') or tariff_entity }}
+  tariff_interval_start: >-
+    {%- if trigger is defined and trigger.id == 'negative_price'
+          and trigger.to_state is not none -%}
+      {{ trigger.to_state.attributes.get('interval_start', '') }}
+    {%- else -%}
+      {{ state_attr(tariff_entity, 'interval_start') or '' }}
+    {%- endif -%}
+  tariff_interval_end: >-
+    {%- if trigger is defined and trigger.id == 'negative_price'
+          and trigger.to_state is not none -%}
+      {{ trigger.to_state.attributes.get('interval_end', '') }}
+    {%- else -%}
+      {{ state_attr(tariff_entity, 'interval_end') or '' }}
+    {%- endif -%}
+
+triggers:
+  - trigger: numeric_state
+    entity_id: !input current_tariff_sensor
+    below: 0
+    id: negative_price
+  - trigger: homeassistant
+    event: start
+    id: home_assistant_start
+
+conditions:
+  # Ungültige Zustände nicht auf 0 oder einen erfundenen Preis zurückführen.
+  - condition: template
+    value_template: >-
+      {{ is_number(tariff_raw_state)
+         and tariff_price_chf is number
+         and tariff_price_chf < 0
+         and tariff_unit == 'CHF/kWh' }}
+  # Auch bei verzögerter Ausführung nur melden, wenn der LIVE-Tarif weiterhin
+  # negativ ist. Ein inzwischen abgelaufener negativer Zustand genügt nicht.
+  - condition: numeric_state
+    entity_id: !input current_tariff_sensor
+    below: 0
+  - condition: template
+    value_template: >-
+      {{ state_attr(tariff_entity, 'unit_of_measurement') == 'CHF/kWh' }}
+
+actions: !input notification_actions
+
+mode: single
+max_exceeded: silent

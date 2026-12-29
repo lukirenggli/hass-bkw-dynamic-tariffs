@@ -9,6 +9,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
     async_add_entities([BkwTariffBinarySensor(entry.runtime_data, d) for d in BINARY_SENSORS])
 
 class BkwTariffBinarySensor(BkwEntity, BinarySensorEntity):
+    _unrecorded_attributes = frozenset({"prices", "forecast", "slots"})
     def __init__(self, coordinator, description) -> None:
         super().__init__(coordinator, description.key)
         self.description = description
